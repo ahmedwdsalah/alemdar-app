@@ -13,6 +13,7 @@ import { t, useLocale } from "@/lib/i18n";
 import { resolveImageUrl } from "@/lib/image-url";
 import { splitPrice } from "@/lib/price";
 import { getSectionMeta } from "@/lib/section-meta";
+import { BouncyAccordion } from "@/src/shared/ui/molecules/bouncy-accordion";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
@@ -160,7 +161,6 @@ export default function ProductDetail() {
   const CARD_BG = isDark ? "#1a2030" : "#f5f5fa";
   const TEXT = isDark ? "#ffffff" : "#111111";
   const SUBTEXT = isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.4)";
-  const BORDER = isDark ? "rgba(255,255,255,0.08)" : "#ebebeb";
   const SKELETON = isDark ? "#1e2433" : "#e5e5ea";
 
   const detailRows = [
@@ -449,54 +449,76 @@ export default function ProductDetail() {
                     {convertPrice(priceInUSD)}
                   </Text>
 
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: SUBTEXT,
-                      fontWeight: "600",
-                      letterSpacing: 0.8,
-                      textTransform: "uppercase",
-                      marginBottom: 12,
-                    }}
+                   <BouncyAccordion.Root
+                    defaultValue="details"
+                    collapsible
+                    style={{ marginBottom: 28 }}
                   >
-                    {t("product.details")}
-                  </Text>
-                  <RNView
-                    style={{
-                      borderRadius: 20,
-                      backgroundColor: CARD_BG,
-                      borderWidth: 1,
-                      borderColor: BORDER,
-                      paddingHorizontal: 16,
-                      marginBottom: 28,
-                    }}
-                  >
-                    {detailRows.map((row, i) => (
-                      <RNView
-                        key={row.label}
-                        style={{
-                          flexDirection: "row",
-                          justifyContent: "space-between",
-                          paddingVertical: 14,
-                          borderBottomWidth: i === detailRows.length - 1 ? 0 : 1,
-                          borderBottomColor: BORDER,
-                        }}
-                      >
-                        <Text style={{ fontSize: 13, color: SUBTEXT }}>
-                          {row.label}
-                        </Text>
+                    <BouncyAccordion.Item
+                      value="details"
+                      style={{ backgroundColor: CARD_BG }}
+                    >
+                      <BouncyAccordion.Trigger>
+                        <BouncyAccordion.Trigger.Icon>
+                          <Ionicons
+                            name="information-circle-outline"
+                            size={20}
+                            color={TEXT}
+                          />
+                        </BouncyAccordion.Trigger.Icon>
+                        <BouncyAccordion.Trigger.Label style={{ color: TEXT }}>
+                          {t("product.details")}
+                        </BouncyAccordion.Trigger.Label>
+                      </BouncyAccordion.Trigger>
+                      <BouncyAccordion.Content>
+                        <RNView>
+                          {detailRows.slice(0, 2).map((row) => (
+                            <RNView
+                              key={row.label}
+                              style={{
+                                flexDirection: "row",
+                                justifyContent: "space-between",
+                                paddingVertical: 8,
+                              }}
+                            >
+                              <Text style={{ fontSize: 14, color: SUBTEXT }}>
+                                {row.label}
+                              </Text>
+                              <Text
+                                style={{
+                                  fontSize: 14,
+                                  fontWeight: "600",
+                                  color: TEXT,
+                                }}
+                              >
+                                {row.value}
+                              </Text>
+                            </RNView>
+                          ))}
+                        </RNView>
+                      </BouncyAccordion.Content>
+                    </BouncyAccordion.Item>
+                    <BouncyAccordion.Item
+                      value="shipping"
+                      style={{ backgroundColor: CARD_BG }}
+                    >
+                      <BouncyAccordion.Trigger>
+                        <BouncyAccordion.Trigger.Icon>
+                          <Ionicons name="cube-outline" size={20} color={TEXT} />
+                        </BouncyAccordion.Trigger.Icon>
+                        <BouncyAccordion.Trigger.Label style={{ color: TEXT }}>
+                          {t("product.shipping")}
+                        </BouncyAccordion.Trigger.Label>
+                      </BouncyAccordion.Trigger>
+                      <BouncyAccordion.Content>
                         <Text
-                          style={{
-                            fontSize: 13,
-                            fontWeight: "600",
-                            color: TEXT,
-                          }}
+                          style={{ fontSize: 15, lineHeight: 24, color: SUBTEXT }}
                         >
-                          {row.value}
+                          {t("product.shippingValue")}
                         </Text>
-                      </RNView>
-                    ))}
-                  </RNView>
+                      </BouncyAccordion.Content>
+                    </BouncyAccordion.Item>
+                  </BouncyAccordion.Root>
                 </>
               )}
 
