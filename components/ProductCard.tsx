@@ -10,6 +10,7 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { memo, useState } from 'react';
 import { Pressable, View as RNView, TouchableOpacity, useColorScheme } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import CustomShareMenu from './CustomShareMenu';
 import ProductContextMenu from './ProductContextMenu';
 
@@ -32,7 +33,7 @@ type Props = {
   fluid?: boolean;
 };
 
-function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 155, fluid = false }: Props) {
+function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 160, fluid = false }: Props) {
   const router = useRouter();
   const { addToCart } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
@@ -42,11 +43,15 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
   const [shareMenuVisible, setShareMenuVisible] = useState(false);
   const [cardPosition, setCardPosition] = useState({ x: 0, y: 0, width: 0, height: 0 });
 
+  const scale = useSharedValue(1);
+    const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+
   const CARD_BG = isDark ? '#131825' : '#ffffff';
   const TEXT = isDark ? '#ffffff' : '#111111';
   const SUBTEXT = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.4)';
-  const BORDER = isDark ? '#1e2433' : '#ebebeb';
+  const BORDER = isDark ? '#1e2433' : '#eeeeee';
   const IMG_BG = isDark ? '#1a2030' : '#f5f5fa';
+  const FAB_BG = isDark ? 'rgba(19,24,37,0.78)' : 'rgba(255,255,255,0.9)';
 
   const id = String(product.id);
   const name = product.name ?? 'Product';
@@ -55,7 +60,7 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
   const categoryLabel = sectionTitle ?? product.category ?? '';
 
   const isProductWishlisted = isWishlisted(id);
-  // ⭐ Price is in USD from the database
+  // Price is in USD from the database
   const priceInUSD = parseFloat(`${whole}.${dec}`);
 
   const goToDetail = () => {
@@ -124,84 +129,109 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
         onPress={goToDetail}
         onLongPress={handleLongPress}
         delayLongPress={400}
-        style={({ pressed }) => ({
+        onPressIn={() => {
+                    scale.set(withSpring(0.97, { damping: 18, stiffness: 300 }));
+        }}
+        onPressOut={() => {
+                    scale.set(withSpring(1, { damping: 18, stiffness: 300 }));
+        }}
+        style={{
           width: fluid ? '100%' : width,
-          backgroundColor: CARD_BG,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: BORDER,
           marginRight: fluid ? 0 : 12,
-          overflow: 'hidden',
-          opacity: pressed ? 0.9 : 1,
-        })}
+        }}
       >
-        <RNView style={{ backgroundColor: IMG_BG, minHeight: 120 }}>
-          {imageUrl ? (
-            <CachedImage
-              source={{ uri: imageUrl }}
-              style={{ width: '100%', aspectRatio: 1 }}
-              contentFit="cover"
-              recyclingKey={id}
-            />
-          ) : (
-            <RNView style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="image-outline" size={30} color={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'} />
+        <Animated.View
+          style={[
+            {
+              backgroundColor: CARD_BG,
+              borderRadius: 20,
+              borderWidth: 1,
+              borderColor: BORDER,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 6 },
+              shadowOpacity: isDark ? 0.35 : 0.08,
+              shadowRadius: 12,
+              elevation: 3,
+            },
+            pressStyle,
+          ]}
+        >
+          <RNView style={{ borderRadius: 19, overflow: 'hidden' }}>
+            <RNView style={{ backgroundColor: IMG_BG, minHeight: 120 }}>
+              {imageUrl ? (
+                <CachedImage
+                  source={{ uri: imageUrl }}
+                  style={{ width: '100%', aspectRatio: 1 }}
+                  contentFit="cover"
+                  recyclingKey={id}
+                />
+              ) : (
+                <RNView style={{ height: 140, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="image-outline" size={30} color={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'} />
+                </RNView>
+              )}
+
+              <TouchableOpacity
+                onPress={handleWishlist}
+                activeOpacity={0.7}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                style={{
+                  position: 'absolute',
+                  top: 8,
+                  right: 8,
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  backgroundColor: FAB_BG,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons
+                  name={isProductWishlisted ? 'heart' : 'heart-outline'}
+                  size={20}
+                  color={isProductWishlisted ? '#e8375a' : TEXT}
+                />
+              </TouchableOpacity>
             </RNView>
-          )}
-        </RNView>
 
-        <RNView style={{ padding: 10 }}>
-          <Text numberOfLines={2} style={{ fontSize: 11, fontWeight: '600', color: TEXT, lineHeight: 15, minHeight: 30, marginBottom: 8 }}>
-            {name}
-          </Text>
+            <RNView style={{ padding: 12 }}>
+              {categoryLabel ? (
+                <Text
+                  numberOfLines={1}
+                  style={{ fontSize: 10, fontWeight: '700', letterSpacing: 0.6, color: SUBTEXT, marginBottom: 4, textTransform: 'uppercase' }}
+                >
+                  {categoryLabel}
+                </Text>
+              ) : null}
 
-          {/* ⭐ Price in USD from database, converted to selected currency */}
-          <RNView style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: 8 }}>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: TEXT }}>
-              {convertPrice(priceInUSD)}
-            </Text>
+              <Text numberOfLines={2} style={{ fontSize: 13, fontWeight: '600', color: TEXT, lineHeight: 18, minHeight: 36, marginBottom: 10 }}>
+                {name}
+              </Text>
+
+              <RNView style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 17, fontWeight: '800', color: TEXT }}>
+                  {convertPrice(priceInUSD)}
+                </Text>
+                <TouchableOpacity
+                  onPress={handleAdd}
+                  activeOpacity={0.8}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    backgroundColor: AMBER,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="add" size={22} color="#ffffff" />
+                </TouchableOpacity>
+              </RNView>
+            </RNView>
           </RNView>
-
-          <RNView style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <TouchableOpacity
-              onPress={handleAdd}
-              activeOpacity={0.7}
-              style={{
-                flex: 1,
-                backgroundColor: isDark ? CARD_BG : "#fff",
-                borderRadius: 8,
-                paddingVertical: 10,
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexDirection: 'row',
-              }}
-            >
-              <Ionicons name="cart-outline" size={24} color={isDark ? AMBER : '#000'} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={handleWishlist}
-              activeOpacity={0.7}
-              style={{
-                backgroundColor: isDark ? CARD_BG : "#fff",
-                borderRadius: 8,
-                paddingVertical: 10,
-                paddingHorizontal: 12,
-                paddingRight: 16,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderWidth: 1,
-                borderColor: isDark ? CARD_BG : "#fff",
-              }}
-            >
-              <Ionicons
-                name={isProductWishlisted ? 'heart' : 'heart-outline'}
-                size={24}
-                color={isProductWishlisted ? '#e8375a' : AMBER}
-              />
-            </TouchableOpacity>
-          </RNView>
-        </RNView>
+        </Animated.View>
       </Pressable>
 
       <ProductContextMenu
