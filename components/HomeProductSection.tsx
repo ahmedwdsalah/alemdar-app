@@ -4,6 +4,7 @@ import { usePrefetchImages } from "@/hooks/usePrefetchImages";
 import { useSectionProducts } from "@/hooks/useSectionProducts";
 import { getSectionMeta } from "@/lib/section-meta";
 import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
@@ -58,21 +59,47 @@ export function HomeProductSection({ sectionKey, limit = 10 }: Props) {
             </Text>
           </RNView>
         </RNView>
-        <TouchableOpacity
+                <TouchableOpacity
           onPress={viewAll}
+          activeOpacity={0.75}
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: 3,
-            marginTop: 2,
+            gap: 6,
+            marginTop: 0,
+            paddingHorizontal: 13,
+            paddingVertical: 8,
+            borderRadius: 24,
+            overflow: "hidden",
+            borderWidth: 1,
+            borderColor: isDark
+              ? "rgba(255,255,255,0.18)"
+              : "rgba(255,255,255,0.8)",
+            backgroundColor: isDark
+              ? "rgba(255,255,255,0.08)"
+              : "rgba(255,255,255,0.45)",
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 3 },
+            shadowOpacity: 0.1,
+            shadowRadius: 6,
+            elevation: 3,
           }}
         >
-          <Text
-            style={{ fontSize: 12, fontWeight: "600", color: "#FF6B00" }}
-          >
+          <BlurView
+            intensity={35}
+            tint={isDark ? "dark" : "light"}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+            }}
+          />
+          <Text style={{ fontSize: 12, fontWeight: "700", color: "#FF6B00" }}>
             View All
           </Text>
-          <Ionicons name="arrow-forward" size={13} color={"#FF6B00"} />
+          <Ionicons name="arrow-forward" size={14} color="#FF6B00" />
         </TouchableOpacity>
       </RNView>
 

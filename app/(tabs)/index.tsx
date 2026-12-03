@@ -3,6 +3,7 @@ import GoogleMapIcon from "@/assets/icons/google_map.svg";
 import InstagramIcon from "@/assets/icons/instagram.svg";
 import { CachedImage } from "@/components/CachedImage";
 import CurrencySwitcher from '@/components/CurrencySwitcher';
+import { HomeHero } from "@/components/HomeHero";
 import { HomeProductSection } from "@/components/HomeProductSection";
 import { Text } from "@/components/Themed";
 import { useCart } from "@/context/CartContext";
@@ -26,17 +27,14 @@ import {
   useColorScheme,
 } from "react-native";
 import Animated, {
-  Extrapolation,
   FadeInDown,
   FadeOutUp,
-  interpolate,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withSpring
 } from "react-native-reanimated";
-import Carousel, {
-  ICarouselInstance,
-  Pagination,
+import {
+  ICarouselInstance
 } from "react-native-reanimated-carousel";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { openSheet } from "./_layout";
@@ -177,7 +175,8 @@ const categories = [
   },
 ];
 
-// ─── CATEGORY TILE
+
+ // ─── CATEGORY TILE
 function CategoryTile({
   icon,
   nameKey,
@@ -187,29 +186,54 @@ function CategoryTile({
   nameKey: string;
   onPress: () => void;
 }) {
-  const isDark = useColorScheme() === 'dark';
-  const TEXT = isDark ? '#ffffff' : '#111111';
+  const isDark = useColorScheme() === "dark";
+  const TEXT = isDark ? "#ffffff" : "#111111";
 
   return (
     <TouchableOpacity
       onPress={onPress}
-      activeOpacity={0.85}
+      activeOpacity={0.8}
       accessibilityLabel={t(nameKey)}
       accessibilityRole="button"
-      style={{ alignItems: 'center', width: 72 }}
+      style={{ alignItems: "center", width: 80 }}
     >
-      <CachedImage
-        source={icon}
-        style={{ width: 72, height: 72 }}
-        contentFit="contain"
-      />
+      <GlassView
+        glassEffectStyle="regular"
+        style={{
+          width: 76,
+          height: 76,
+          borderRadius: 23,
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          borderWidth: 1,
+          borderColor: isDark
+            ? "rgba(255,255,255,0.12)"
+            : "rgba(255,107,0,0.22)",
+          backgroundColor: isDark
+            ? "rgba(255,255,255,0.07)"
+            : "rgba(255,255,255,0.88)",
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: 3 },
+          shadowOpacity: isDark ? 0.15 : 0.08,
+          shadowRadius: 8,
+          elevation: 2,
+        }}
+      >
+        <CachedImage
+          source={icon}
+          style={{ width: 62, height: 62 }}
+          contentFit="contain"
+        />
+      </GlassView>
+
       <Text
         style={{
           fontSize: 10,
-          fontWeight: '600',
+          fontWeight: "600",
           color: TEXT,
-          textAlign: 'center',
-          marginTop: 4,
+          textAlign: "center",
+          marginTop: 7,
         }}
         numberOfLines={1}
       >
@@ -218,6 +242,8 @@ function CategoryTile({
     </TouchableOpacity>
   );
 }
+
+
 
 // brands
 const brands = [
@@ -801,72 +827,8 @@ export default function HomeScreen() {
           })}
         </ScrollView>
 
-        {/* BANNER */}
-        <RNView style={{ marginHorizontal: 16, marginBottom: 4 }}>
-          <Carousel
-            ref={bannerRef}
-            loop
-            autoPlay
-            pagingEnabled
-            snapEnabled
-            width={SCREEN_WIDTH - 32}
-            height={BANNER_HEIGHT}
-            autoPlayInterval={3500}
-            data={bannerSlides}
-            onProgressChange={(_, absoluteProgress) => {
-              bannerProgress.value = absoluteProgress;
-            }}
-            renderItem={renderBannerSlide}
-          />
-          <Pagination.Custom
-            progress={bannerProgress}
-            data={bannerSlides}
-            size={7}
-            dotStyle={{
-              width: 7,
-              height: 7,
-              borderRadius: 4,
-              backgroundColor: isDark ? "#3a3a3a" : "#ccc",
-            }}
-            activeDotStyle={{
-              width: 20,
-              height: 7,
-              borderRadius: 4,
-              backgroundColor: AMBER,
-            }}
-            containerStyle={{
-              gap: 6,
-              paddingTop: 10,
-              paddingBottom: 4,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-            horizontal
-            onPress={onPressBannerPagination}
-            customReanimatedStyle={(progress, index, length) => {
-              "worklet";
-
-              let distance = Math.abs(progress - index);
-
-              if (index === 0 && progress > length - 1) {
-                distance = Math.abs(progress - length);
-              }
-
-              return {
-                transform: [
-                  {
-                    scale: interpolate(
-                      distance,
-                      [0, 1],
-                      [1.08, 1],
-                      Extrapolation.CLAMP,
-                    ),
-                  },
-                ],
-              };
-            }}
-          />
-        </RNView>
+               {/* BANNER */}
+        <HomeHero />
 
         {/* BRANDS */}
         <RNView

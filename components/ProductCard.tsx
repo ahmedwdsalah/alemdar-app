@@ -229,6 +229,9 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
                   <Ionicons name="add" size={22} color="#ffffff" />
                 </TouchableOpacity>
               </RNView>
+                 <Text style={{ fontSize: 10, color: SUBTEXT, marginTop: 3 }}>
+                Price
+                 </Text>
             </RNView>
           </RNView>
         </Animated.View>
