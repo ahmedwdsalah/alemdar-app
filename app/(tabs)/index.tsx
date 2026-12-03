@@ -5,6 +5,7 @@ import { CachedImage } from "@/components/CachedImage";
 import CurrencySwitcher from '@/components/CurrencySwitcher';
 import { HomeHero } from "@/components/HomeHero";
 import { HomeProductSection } from "@/components/HomeProductSection";
+import { SectionTitle } from "@/components/SectionTitle";
 import { Text } from "@/components/Themed";
 import { useCart } from "@/context/CartContext";
 import { useOfflineBannerVisible } from "@/hooks/useOfflineBanner";
@@ -15,16 +16,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
-  Dimensions,
   Linking,
   View as RNView,
   ScrollView,
   TextInput,
   TouchableOpacity,
-  useColorScheme,
+  useColorScheme
 } from "react-native";
 import Animated, {
   FadeInDown,
@@ -33,59 +33,13 @@ import Animated, {
   useSharedValue,
   withSpring
 } from "react-native-reanimated";
-import {
-  ICarouselInstance
-} from "react-native-reanimated-carousel";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { openSheet } from "./_layout";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const AMBER = "#FF6B00";
-const BANNER_HEIGHT = 200;
 
-//  Banner slides
-const bannerSlides = [
-  {
-    id: "1",
-    section: "search",
-    icon: "bulb-outline",
-    topLabelKey: "banner.slide1.topLabel",
-    titleKey: "banner.slide1.title",
-    subtitleKey: "banner.slide1.subtitle",
-    backgroundColor: "#0e2a5a",
-    accentColor: AMBER,
-  },
-  {
-    id: "2",
-    section: "arduino",
-    icon: "hardware-chip-outline",
-    topLabelKey: "banner.slide2.topLabel",
-    titleKey: "banner.slide2.title",
-    subtitleKey: "banner.slide2.subtitle",
-    backgroundColor: "#3a1a00",
-    accentColor: AMBER,
-  },
-  {
-    id: "3",
-    section: "solardb",
-    icon: "sunny-outline",
-    topLabelKey: "banner.slide3.topLabel",
-    titleKey: "banner.slide3.title",
-    subtitleKey: "banner.slide3.subtitle",
-    backgroundColor: "#0e2a5a",
-    accentColor: AMBER,
-  },
-  {
-    id: "4",
-    section: "sound",
-    icon: "musical-notes-outline",
-    topLabelKey: "banner.slide4.topLabel",
-    titleKey: "banner.slide4.title",
-    subtitleKey: "banner.slide4.subtitle",
-    backgroundColor: "#3a1a00",
-    accentColor: AMBER,
-  },
-];
+const AMBER = "#FF6B00";
+
+
 
 // ⭐ CATEGORIES using categoryIcons
 const categories = [
@@ -446,6 +400,7 @@ function GlassIconButton({
       <GlassView
         glassEffectStyle="regular"
         isInteractive
+                tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
         style={{
           width: 38,
           height: 38,
@@ -453,6 +408,8 @@ function GlassIconButton({
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
+           borderWidth: 1,
+          borderColor: "rgba(128,128,128,0.3)",
           backgroundColor: GLASS_OK
             ? undefined
             : isDark
@@ -590,107 +547,6 @@ export default function HomeScreen() {
   const SEARCH_BG = isDark ? "#0B1525" : "#f0f0f5";
   const SEARCH_PH = isDark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.35)";
 
-  const bannerProgress = useSharedValue(0);
-  const bannerRef = useRef<ICarouselInstance>(null);
-
-  const onPressBannerPagination = (index: number) => {
-    bannerRef.current?.scrollTo({
-      count: index - bannerProgress.value,
-      animated: true,
-    });
-  };
-
-  // ── Banner Slide ─────────────────────────────────────────────
-  const renderBannerSlide = ({ item }: { item: (typeof bannerSlides)[0] }) => (
-    <RNView
-      style={{
-        width: SCREEN_WIDTH - 32,
-        height: BANNER_HEIGHT,
-        borderRadius: 12,
-        backgroundColor: item.backgroundColor,
-        padding: 24,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        overflow: 'hidden',
-        borderWidth: 4,
-        borderColor: isDark ? AMBER : "#0d0d0d",
-      }}
-    >
-      {/* Text content - left side */}
-      <RNView style={{ flex: 1, paddingRight: 16 }}>
-        <Text
-          style={{
-            fontSize: 11,
-            color: "rgba(255,255,255,0.6)",
-            fontWeight: "600",
-            letterSpacing: 1,
-            textTransform: "uppercase",
-          }}
-        >
-          {t(item.topLabelKey)}
-        </Text>
-        <Text
-          style={{
-            fontSize: 30,
-            fontWeight: "900",
-            color: item.accentColor,
-            letterSpacing: 1,
-            marginTop: 2,
-          }}
-        >
-          {t(item.titleKey)}
-        </Text>
-        <Text
-          style={{
-            fontSize: 11,
-            color: "rgba(255,255,255,0.75)",
-            marginTop: 4,
-            lineHeight: 16,
-          }}
-        >
-          {t(item.subtitleKey)}
-        </Text>
-
-        {/* Shop Now Button */}
-        <TouchableOpacity
-          style={{
-            marginTop: 12,
-            alignSelf: "flex-start",
-            backgroundColor: item.accentColor,
-            paddingHorizontal: 14,
-            paddingVertical: 7,
-            borderRadius: 20,
-          }}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            if (item.section === "search") {
-              router.push("/search");
-            } else {
-              router.push({
-                pathname: "/category-detail",
-                params: { section: item.section },
-              });
-            }
-          }}
-        >
-          <Text style={{ color: "#000", fontSize: 11, fontWeight: "700" }}>
-            {t("shopNow")}
-          </Text>
-        </TouchableOpacity>
-      </RNView>
-
-      {/* Icon on the right side */}
-      <RNView style={{ width: 80, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons
-          name={item.icon as React.ComponentProps<typeof Ionicons>["name"]}
-          size={56}
-          color={item.accentColor}
-        />
-      </RNView>
-    </RNView>
-  );
-
   // ─── RENDER ──────────────────────────────────────────────────
   return (
     <SafeAreaView
@@ -796,9 +652,7 @@ export default function HomeScreen() {
             marginBottom: 12,
           }}
         >
-          <Text style={{ fontSize: 18, fontWeight: "700", color: TEXT }}>
-            {t("home.categories")}
-          </Text>
+           <SectionTitle title={t("home.categories")} />
         </RNView>
 
         <ScrollView
@@ -841,9 +695,7 @@ export default function HomeScreen() {
             marginBottom: 12,
           }}
         >
-          <Text style={{ fontSize: 18, fontWeight: "700", color: TEXT }}>
-             {t("home.brands")}
-          </Text>
+                    <SectionTitle title={t("home.brands")} />
         </RNView>
         <ScrollView
           horizontal
