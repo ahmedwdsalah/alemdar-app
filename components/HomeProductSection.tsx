@@ -1,4 +1,5 @@
 import { ProductCard } from "@/components/ProductCard";
+import { SectionTitle } from "@/components/SectionTitle";
 import { Text } from "@/components/Themed";
 import { usePrefetchImages } from "@/hooks/usePrefetchImages";
 import { useSectionProducts } from "@/hooks/useSectionProducts";
@@ -28,7 +29,7 @@ export function HomeProductSection({ sectionKey, limit = 10 }: Props) {
   const products = data?.pages.flatMap((p) => p.data) ?? [];
   usePrefetchImages(products.map((p) => p.image_filename));
 
-  const TEXT = isDark ? "#ffffff" : "#111111";
+  
   // ⭐ _SUBTEXT REMOVED - it was never used
 
   if (isError || (!isLoading && products.length === 0)) return null;
@@ -50,14 +51,8 @@ export function HomeProductSection({ sectionKey, limit = 10 }: Props) {
           marginBottom: 4,
         }}
       >
-        <RNView style={{ flex: 1 }}>
-          <RNView
-            style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-          >
-            <Text style={{ fontSize: 18, fontWeight: "700", color: TEXT }}>
-              {meta.title}
-            </Text>
-          </RNView>
+                <RNView style={{ flex: 1 }}>
+          <SectionTitle title={meta.title} />
         </RNView>
                 <TouchableOpacity
           onPress={viewAll}
@@ -74,10 +69,10 @@ export function HomeProductSection({ sectionKey, limit = 10 }: Props) {
             borderWidth: 1,
             borderColor: isDark
               ? "rgba(255,255,255,0.18)"
-              : "rgba(255,255,255,0.8)",
+              : "rgba(0,0,0,0.12)",
             backgroundColor: isDark
               ? "rgba(255,255,255,0.08)"
-              : "rgba(255,255,255,0.45)",
+              : "rgba(255,107,0,0.1)",
             shadowColor: "#000",
             shadowOffset: { width: 0, height: 3 },
             shadowOpacity: 0.1,
