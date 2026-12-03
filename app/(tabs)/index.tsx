@@ -11,9 +11,10 @@ import { categoryIcons } from "@/lib/category-icons";
 import { t, useLocale } from "@/lib/i18n";
 import { HOME_SECTIONS } from "@/lib/section-meta";
 import { Ionicons } from "@expo/vector-icons";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   Dimensions,
@@ -24,10 +25,14 @@ import {
   TouchableOpacity,
   useColorScheme,
 } from "react-native";
-import {
+import Animated, {
   Extrapolation,
+  FadeInDown,
+  FadeOutUp,
   interpolate,
+  useAnimatedStyle,
   useSharedValue,
+  withSpring,
 } from "react-native-reanimated";
 import Carousel, {
   ICarouselInstance,
@@ -397,7 +402,150 @@ function RepairServiceCard({ isDark, BORDER }: any) {
     </RNView>
   );
 }
+const GLASS_OK = isLiquidGlassAvailable();
 
+function GlassIconButton({
+  icon,
+  onPress,
+  isDark,
+  badge = 0,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  onPress: () => void;
+  isDark: boolean;
+  badge?: number;
+}) {
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
+      <GlassView
+        glassEffectStyle="regular"
+        isInteractive
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 19,
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          backgroundColor: GLASS_OK
+            ? undefined
+            : isDark
+              ? "rgba(255,255,255,0.08)"
+              : "rgba(0,0,0,0.06)",
+        }}
+      >
+        <Ionicons
+          name={icon}
+          size={20}
+          color={isDark ? "#ffffff" : "#111111"}
+        />
+      </GlassView>
+      {badge > 0 && (
+        <RNView
+          style={{
+            position: "absolute",
+            top: -3,
+            right: -3,
+            backgroundColor: "#e3342f",
+            borderRadius: 9,
+            minWidth: 18,
+            height: 18,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 4,
+          }}
+        >
+          <Text style={{ fontSize: 10, fontWeight: "800", color: "#fff" }}>
+            {badge}
+          </Text>
+        </RNView>
+      )}
+    </TouchableOpacity>
+  );
+}
+function SearchPill({
+  isDark,
+  fallbackBg,
+  placeholderColor,
+  placeholders,
+  onPress,
+}: {
+  isDark: boolean;
+  fallbackBg: string;
+  placeholderColor: string;
+  placeholders: string[];
+  onPress: () => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const scale = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.get() }],
+  }));
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setIndex((i) => (i + 1) % placeholders.length);
+    }, 3000);
+    return () => clearInterval(id);
+  }, [placeholders.length]);
+
+  return (
+    <Animated.View style={[{ flex: 1 }, pressStyle]}>
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={onPress}
+        onPressIn={() =>
+          scale.set(withSpring(0.97, { damping: 18, stiffness: 300 }))
+        }
+        onPressOut={() =>
+          scale.set(withSpring(1, { damping: 18, stiffness: 300 }))
+        }
+      >
+        <GlassView
+          glassEffectStyle="regular"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            borderRadius: 26,
+            padding: 6,
+            paddingRight: 16,
+            overflow: "hidden",
+            borderWidth: 1,
+            borderColor: "rgba(255,107,0,0.4)",
+            backgroundColor: GLASS_OK ? undefined : fallbackBg,
+          }}
+        >
+          <RNView
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              backgroundColor: AMBER,
+              alignItems: "center",
+              justifyContent: "center",
+              marginRight: 10,
+            }}
+          >
+            <Ionicons name="search" size={18} color="#ffffff" />
+          </RNView>
+          <RNView
+            style={{ flex: 1, height: 20, justifyContent: "center", overflow: "hidden" }}
+          >
+            <Animated.Text
+              key={index}
+              entering={FadeInDown.duration(300)}
+              exiting={FadeOutUp.duration(250)}
+              numberOfLines={1}
+              style={{ fontSize: 13, color: placeholderColor }}
+            >
+              {placeholders[index]}
+            </Animated.Text>
+          </RNView>
+        </GlassView>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
 //  MAIN COMPONENT
 export default function HomeScreen() {
   useLocale();
@@ -414,7 +562,6 @@ export default function HomeScreen() {
   const SUBTEXT = isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.4)";
   const BORDER = isDark ? "#1e2433" : "#ebebeb";
   const SEARCH_BG = isDark ? "#0B1525" : "#f0f0f5";
-  const ICON_COLOR = isDark ? "#ffffff" : "#111111";
   const SEARCH_PH = isDark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.35)";
 
   const bannerProgress = useSharedValue(0);
@@ -564,55 +711,26 @@ export default function HomeScreen() {
         </RNView>
 
         {/* ⭐ Right side icons - Language replaced with Currency Switcher */}
-        <RNView style={{ flexDirection: "row", alignItems: "center", gap: 1 }}>
+        <RNView style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {/* Currency Switcher (replaces Language) */}
           <CurrencySwitcher />
 
-          {/* Notification Icon */}
-          <TouchableOpacity
-            style={{ padding: 6 }}
+                    <GlassIconButton
+            icon="notifications-outline"
+            isDark={isDark}
             onPress={() => router.push("/notifications")}
-          >
-            <Ionicons name="notifications-outline" size={22} color={ICON_COLOR} />
-          </TouchableOpacity>
-
-          {/* Settings Icon */}
-          <TouchableOpacity
-            style={{ padding: 6 }}
+          />
+          <GlassIconButton
+            icon="settings-outline"
+            isDark={isDark}
             onPress={() => openSheet("settings")}
-          >
-            <Ionicons name="settings-outline" size={22} color={ICON_COLOR} />
-          </TouchableOpacity>
-
-          {/* Cart Icon */}
-          <TouchableOpacity
+          />
+          <GlassIconButton
+            icon="cart-outline"
+            isDark={isDark}
+            badge={totalItems}
             onPress={() => router.push("/cart")}
-            style={{ padding: 6 }}
-          >
-            <RNView>
-              <Ionicons name="cart-outline" size={22} color={ICON_COLOR} />
-              {totalItems > 0 && (
-                <RNView
-                  style={{
-                    position: "absolute",
-                    top: -4,
-                    right: -4,
-                    backgroundColor: "#e3342f",
-                    borderRadius: 8,
-                    minWidth: 16,
-                    height: 16,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    paddingHorizontal: 3,
-                  }}
-                >
-                  <Text style={{ fontSize: 9, fontWeight: "800", color: "#fff" }}>
-                    {totalItems}
-                  </Text>
-                </RNView>
-              )}
-            </RNView>
-          </TouchableOpacity>
+          />
         </RNView>
       </RNView>
 
@@ -626,24 +744,13 @@ export default function HomeScreen() {
           paddingBottom: 14,
         }}
       >
-        <TouchableOpacity
-          activeOpacity={0.7}
+                        <SearchPill
+          isDark={isDark}
+          fallbackBg={SEARCH_BG}
+          placeholderColor={SEARCH_PH}
+          placeholders={[t("home.searchPlaceholder"), t("search.placeholder")]}
           onPress={() => router.push("/search")}
-          style={{
-            flex: 1,
-            flexDirection: "row",
-            alignItems: "center",
-            backgroundColor: SEARCH_BG,
-            borderRadius: 10,
-            paddingHorizontal: 12,
-            paddingVertical: 10,
-          }}
-        >
-          <Ionicons name="search" size={16} color={SEARCH_PH} style={{ marginRight: 8 }} />
-          <Text style={{ flex: 1, fontSize: 13, color: SEARCH_PH }}>
-            {t("home.searchPlaceholder")}
-          </Text>
-        </TouchableOpacity>
+        />
       </RNView>
 
       {/* BODY */}
