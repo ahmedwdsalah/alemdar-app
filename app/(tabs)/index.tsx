@@ -1,11 +1,11 @@
-import FacebookIcon from "@/assets/icons/facebook.svg";
-import GoogleMapIcon from "@/assets/icons/google_map.svg";
-import InstagramIcon from "@/assets/icons/instagram.svg";
 import { CachedImage } from "@/components/CachedImage";
 import CurrencySwitcher from '@/components/CurrencySwitcher';
+import { HomeHeaderBrand } from "@/components/HomeHeaderBrand";
 import { HomeHero } from "@/components/HomeHero";
 import { HomeProductSection } from "@/components/HomeProductSection";
+import { RepairServiceCard } from "@/components/RepairServiceCard";
 import { SectionTitle } from "@/components/SectionTitle";
+import { SocialFooter } from "@/components/SocialFooter";
 import { Text } from "@/components/Themed";
 import { useCart } from "@/context/CartContext";
 import { useOfflineBannerVisible } from "@/hooks/useOfflineBanner";
@@ -19,10 +19,8 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
 import {
-  Linking,
   View as RNView,
   ScrollView,
-  TextInput,
   TouchableOpacity,
   useColorScheme
 } from "react-native";
@@ -210,178 +208,6 @@ const brands = [
   { id: "7", name: "MARXLOW", color: "#06b6d4" },
 ];
 
-// ─── REPAIR SERVICE CARD
-const repairSteps = [
-  { icon: "call-outline", labelKey: "home.repair.step1" },
-  { icon: "bicycle-outline", labelKey: "home.repair.step2" },
-  { icon: "construct-outline", labelKey: "home.repair.step3" },
-  { icon: "home-outline", labelKey: "home.repair.step4" },
-];
-
-function RepairServiceCard({ isDark, BORDER }: any) {
-  const [phone, setPhone] = useState("");
-  const cardBg = isDark ? "#1a1206" : "#f5f0e8";
-  const textDark = isDark ? "#ffffff" : "#111111";
-  const subText = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.45)";
-  const inputBg = isDark ? "#0d0d0d" : "#ffffff";
-
-  return (
-    <RNView
-      style={{
-        marginHorizontal: 16,
-        marginTop: 20,
-        marginBottom: 8,
-        borderRadius: 16,
-        backgroundColor: cardBg,
-        borderWidth: 1,
-        borderColor: isDark ? "#2a1f0a" : "#e8dcc8",
-        padding: 18,
-      }}
-    >
-      {/* Title */}
-      <Text
-        style={{
-          fontSize: 18,
-          fontWeight: "800",
-          color: textDark,
-          marginBottom: 2,
-        }}
-      >
-        {t("home.repair.title")}
-      </Text>
-      <Text
-        style={{
-          fontSize: 18,
-          fontWeight: "800",
-          color: AMBER,
-          marginBottom: 16,
-        }}
-      >
-        {t("home.repair.subtitle")}
-      </Text>
-
-      {/* Steps */}
-      <RNView
-        style={{ flexDirection: "row", alignItems: "center", marginBottom: 18 }}
-      >
-        {repairSteps.map((step, index) => (
-          <RNView
-            key={step.labelKey}
-            style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
-          >
-            <RNView style={{ alignItems: "center", flex: 1 }}>
-              <RNView
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 10,
-                  borderWidth: 1,
-                  borderColor: isDark ? "#3a2a0a" : "#d4c4a0",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginBottom: 5,
-                  backgroundColor: isDark ? "#221a08" : "#ede3ce",
-                }}
-              >
-                <Ionicons name={step.icon as any} size={18} color={AMBER} />
-              </RNView>
-              <Text
-                style={{
-                  fontSize: 9,
-                  color: subText,
-                  textAlign: "center",
-                  fontWeight: "500",
-                }}
-              >
-                {t(step.labelKey)}
-              </Text>
-            </RNView>
-            {index < repairSteps.length - 1 && (
-              <Text
-                style={{
-                  color: AMBER,
-                  fontSize: 12,
-                  marginBottom: 14,
-                  opacity: 0.6,
-                }}
-              >
-                →
-              </Text>
-            )}
-          </RNView>
-        ))}
-      </RNView>
-
-      {/* Phone input */}
-      <Text style={{ fontSize: 11, color: subText, marginBottom: 8 }}>
-        {t("home.repair.leaveNumber")}
-      </Text>
-      <RNView
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          backgroundColor: inputBg,
-          borderRadius: 10,
-          borderWidth: 1,
-          borderColor: BORDER,
-          paddingHorizontal: 12,
-          paddingVertical: 10,
-          marginBottom: 12,
-        }}
-      >
-        <Text
-          style={{
-            fontSize: 13,
-            fontWeight: "700",
-            color: textDark,
-            marginRight: 6,
-          }}
-        >
-          TR +90
-        </Text>
-        <RNView
-          style={{
-            width: 1,
-            height: 16,
-            backgroundColor: BORDER,
-            marginRight: 10,
-          }}
-        />
-        <TextInput
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="5__ __ __ __"
-          placeholderTextColor={
-            isDark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)"
-          }
-          keyboardType="phone-pad"
-          maxLength={10}
-          style={{ flex: 1, fontSize: 14, color: textDark }}
-        />
-      </RNView>
-
-      {/* CTA Button */}
-      <TouchableOpacity
-        onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
-        activeOpacity={0.85}
-        style={{
-          backgroundColor: AMBER,
-          borderRadius: 10,
-          paddingVertical: 13,
-          alignItems: "center",
-          flexDirection: "row",
-          justifyContent: "center",
-          gap: 8,
-        }}
-      >
-        <Ionicons name="call-outline" size={16} color="#000" />
-        <Text style={{ fontSize: 14, fontWeight: "800", color: "#000" }}>
-          {t("home.repair.callBack")}
-        </Text>
-      </TouchableOpacity>
-    </RNView>
-  );
-}
 const GLASS_OK = isLiquidGlassAvailable();
 
 function GlassIconButton({
@@ -540,9 +366,6 @@ export default function HomeScreen() {
 
   const PAGE_BG = isDark ? "#0d0d0d" : "#ffffff";
   const HEADER_BG = isDark ? "#0d0d0d" : "#fffefe";
-  const CARD_BG = isDark ? "#131825" : "#ffffff";
-  const TEXT = isDark ? "#ffffff" : "#111111";
-  const SUBTEXT = isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.4)";
   const BORDER = isDark ? "#1e2433" : "#ebebeb";
   const SEARCH_BG = isDark ? "#0B1525" : "#f0f0f5";
   const SEARCH_PH = isDark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.35)";
@@ -566,31 +389,7 @@ export default function HomeScreen() {
           zIndex: 999,
         }}
       >
-        <RNView>
-          <Text
-            style={{
-              fontSize: 22,
-              fontWeight: "700",
-              color: TEXT,
-              letterSpacing: 0.3,
-            }}
-          >
-            Alemdar <Text style={{ color: AMBER }}>Teknik</Text>
-          </Text>
-          <RNView
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 3,
-              marginTop: 2,
-            }}
-          >
-            <Ionicons name="location-sharp" size={14} color={AMBER} />
-            <Text style={{ fontSize: 10, color: SUBTEXT }}>
-              {t("home.location")}
-            </Text>
-          </RNView>
-        </RNView>
+                <HomeHeaderBrand />
 
         {/* ⭐ Right side icons - Language replaced with Currency Switcher */}
         <RNView style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -753,123 +552,14 @@ export default function HomeScreen() {
         {/* PRODUCT SECTIONS (live API) */}
         <HomeProductSection sectionKey={HOME_SECTIONS[0]} />
 
-        <RepairServiceCard isDark={isDark} BORDER={BORDER} />
+                <RepairServiceCard />
 
         {HOME_SECTIONS.slice(1).map((key) => (
           <HomeProductSection key={key} sectionKey={key} />
         ))}
 
         {/* SOCIAL FOOTER */}
-        <RNView style={{ marginHorizontal: 16, marginTop: 8, marginBottom: 16 }}>
-          <Text
-            style={{
-              fontSize: 11,
-              color: SUBTEXT,
-              textAlign: "center",
-              letterSpacing: 0.8,
-              textTransform: "uppercase",
-              marginBottom: 12,
-            }}
-          >
-            {t("home.followUs")}
-          </Text>
-          <RNView style={{ flexDirection: "row", gap: 10 }}>
-            {/* Facebook */}
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                Linking.openURL("https://www.facebook.com/AlemdarTeknikLtd");
-              }}
-              activeOpacity={0.8}
-              style={{
-                flex: 1,
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                paddingVertical: 14,
-                borderRadius: 12,
-                backgroundColor: CARD_BG,
-                borderWidth: 1,
-                borderColor: BORDER,
-              }}
-            >
-              <FacebookIcon width={32} height={32} />
-              <Text style={{ fontSize: 11, fontWeight: "600", color: TEXT }}>
-                Facebook
-              </Text>
-            </TouchableOpacity>
-
-            {/* Instagram */}
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                Linking.openURL(
-                  "https://www.instagram.com/alemdarteknik?igsh=MTV3enhzczUxMGFiYg%3D%3D&utm_source=qr",
-                );
-              }}
-              activeOpacity={0.8}
-              style={{
-                flex: 1,
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                paddingVertical: 14,
-                borderRadius: 12,
-                backgroundColor: CARD_BG,
-                borderWidth: 1,
-                borderColor: BORDER,
-              }}
-            >
-              <InstagramIcon width={32} height={32} />
-              <Text style={{ fontSize: 11, fontWeight: "600", color: TEXT }}>
-                Instagram
-              </Text>
-            </TouchableOpacity>
-
-            {/* Location */}
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                Linking.openURL(
-                  "https://www.google.com/maps?q=Alemdar+Teknik,+Polis+Sk,+Lefko%C5%9Fa+5000&ftid=0x14de17339227c4f7:0x4bb7a378a71dcdc7&entry=gps&shh=CAE&lucs=,94297699,94275415,94231188,94280568,47071704,94218641,94282134,94286869&g_ep=CAISEjI2LjA1LjEuODYxMzIyMjEwMBgAIMi8BypILDk0Mjk3Njk5LDk0Mjc1NDE1LDk0MjMxMTg4LDk0MjgwNTY4LDQ3MDcxNzA0LDk0MjE4NjQxLDk0MjgyMTM0LDk0Mjg2ODY5QgJDWQ%3D%3D&skid=6b7c7b7d-a985-4e3a-92a6-6e0ec7205e39&g_st=ic",
-                );
-              }}
-              activeOpacity={0.8}
-              style={{
-                flex: 1,
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                paddingVertical: 14,
-                borderRadius: 12,
-                backgroundColor: CARD_BG,
-                borderWidth: 1,
-                borderColor: BORDER,
-              }}
-            >
-              <GoogleMapIcon width={32} height={32} />
-              <Text style={{ fontSize: 11, fontWeight: "600", color: TEXT }}>
-                Location
-              </Text>
-            </TouchableOpacity>
-          </RNView>
-
-          {/* Copyright */}
-          <Text
-            style={{
-              fontSize: 11,
-              color: SUBTEXT,
-              textAlign: "center",
-              marginTop: 16,
-              marginBottom: 8,
-            }}
-          >
-            {t("home.copyright")}
-          </Text>
-        </RNView>
+                <SocialFooter />
       </ScrollView>
     </SafeAreaView>
   );

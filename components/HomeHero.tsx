@@ -66,6 +66,8 @@ const SLIDES = [
 ];
 
 type HeroSlide = (typeof SLIDES)[number];
+// A copy of slide 1 at the end, so the loop keeps going in the same direction.
+const DATA: HeroSlide[] = [...SLIDES, { ...SLIDES[0], id: "1-clone" }];
 
 function Slide({
   item,
@@ -240,10 +242,15 @@ function Dot({
   pageWidth: number;
 }) {
   const style = useAnimatedStyle(() => {
-    const input = [(index - 1) * pageWidth, index * pageWidth, (index + 1) * pageWidth];
+    const progress = scrollX.get() / pageWidth;
+    let distance = Math.abs(progress - index);
+    // While the copy of slide 1 is on screen, light up the first dot.
+    if (index === 0 && progress > SLIDES.length - 1) {
+      distance = Math.abs(progress - SLIDES.length);
+    }
     return {
-      width: interpolate(scrollX.get(), input, [7, 20, 7], Extrapolation.CLAMP),
-      opacity: interpolate(scrollX.get(), input, [0.35, 1, 0.35], Extrapolation.CLAMP),
+      width: interpolate(distance, [0, 1], [20, 7], Extrapolation.CLAMP),
+      opacity: interpolate(distance, [0, 1], [1, 0.35], Extrapolation.CLAMP),
     };
   });
   return (
@@ -268,7 +275,7 @@ export function HomeHero() {
 
   useEffect(() => {
     const id = setInterval(() => {
-      indexRef.current = (indexRef.current + 1) % SLIDES.length;
+      indexRef.current = Math.min(indexRef.current + 1, DATA.length - 1);
       listRef.current?.scrollToIndex({
         index: indexRef.current,
         animated: true,
@@ -290,7 +297,7 @@ export function HomeHero() {
     <View>
       <Animated.FlatList
         ref={listRef}
-        data={SLIDES}
+        data={DATA}
         keyExtractor={(s) => s.id}
         horizontal
         pagingEnabled
@@ -298,9 +305,14 @@ export function HomeHero() {
         scrollEventThrottle={16}
         onScroll={onScroll}
         onMomentumScrollEnd={(e) => {
-          indexRef.current = Math.round(
-            e.nativeEvent.contentOffset.x / pageWidth,
-          );
+          const page = Math.round(e.nativeEvent.contentOffset.x / pageWidth);
+          if (page >= SLIDES.length) {
+            // Reached the copy of slide 1: jump to the real one, no animation.
+            listRef.current?.scrollToIndex({ index: 0, animated: false });
+            indexRef.current = 0;
+          } else {
+            indexRef.current = page;
+          }
         }}
         getItemLayout={(_, i) => ({
           length: pageWidth,

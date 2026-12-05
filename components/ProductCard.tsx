@@ -210,7 +210,18 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
               </Text>
 
               <RNView style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 17, fontWeight: '800', color: TEXT }}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                  style={{
+                    flex: 1,
+                    marginRight: 8,
+                    fontSize: 17,
+                    fontWeight: '800',
+                    color: TEXT,
+                  }}
+                >
                   {convertPrice(priceInUSD)}
                 </Text>
                 <TouchableOpacity

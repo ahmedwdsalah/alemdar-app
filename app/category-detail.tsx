@@ -1,11 +1,13 @@
-import type React from "react";
 import { CachedImage } from "@/components/CachedImage";
 import { ProductCard } from "@/components/ProductCard";
+import { useCurrency } from "@/context/CurrencyContext";
 import { useOfflineBannerVisible } from "@/hooks/useOfflineBanner";
 import { usePrefetchImages } from "@/hooks/usePrefetchImages";
 import { useSectionProducts } from "@/hooks/useSectionProducts";
 import { categoryIcons } from "@/lib/category-icons";
 import { useLocale } from "@/lib/i18n";
+import { resolveImageUrl } from "@/lib/image-url";
+import { splitPrice } from "@/lib/price";
 import { getSectionMeta } from "@/lib/section-meta";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -15,13 +17,17 @@ import {
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { BlurView } from "expo-blur";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
+import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import type React from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Keyboard,
   Platform,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
@@ -33,8 +39,13 @@ import {
 import { Chip, RadioButton } from "react-native-paper";
 import Animated, {
   FadeIn,
+  FadeInDown,
   FadeOut,
   LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
 } from "react-native-reanimated";
 import {
   SafeAreaView,
@@ -42,15 +53,260 @@ import {
 } from "react-native-safe-area-context";
 import { useDebounce } from "use-debounce";
 
+const AMBER = "#FF6B00";
+const GLASS_OK = isLiquidGlassAvailable();
 const PAGE_SIZE = 20;
-const HEADER_ROW_HEIGHT = 56;
+const HEADER_ROW_HEIGHT = 64;
+const CHIPS_ROW_HEIGHT = 48;
 const SEARCH_ROW_HEIGHT = 48;
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 const sortOptions = [
   { key: "default", label: "Featured" },
   { key: "price-low", label: "Price: Low → High" },
   { key: "price-high", label: "Price: High → Low" },
 ];
+
+function GlassCircle({
+  icon,
+  onPress,
+  isDark,
+}: {
+  icon: IconName;
+  onPress: () => void;
+  isDark: boolean;
+}) {
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
+      <GlassView
+        glassEffectStyle="regular"
+        isInteractive
+        tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          borderWidth: 1,
+          borderColor: "rgba(128,128,128,0.3)",
+          backgroundColor: GLASS_OK
+            ? undefined
+            : isDark
+              ? "rgba(255,255,255,0.08)"
+              : "rgba(0,0,0,0.06)",
+        }}
+      >
+        <Ionicons name={icon} size={20} color={isDark ? "#ffffff" : "#111111"} />
+      </GlassView>
+    </TouchableOpacity>
+  );
+}
+
+function FilterChip({
+  label,
+  icon,
+  active,
+  onPress,
+  isDark,
+}: {
+  label: string;
+  icon?: IconName;
+  active: boolean;
+  onPress: () => void;
+  isDark: boolean;
+}) {
+  const fg = active ? "#000000" : isDark ? "#ffffff" : "#111111";
+  const base = {
+    height: 36,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 6,
+  };
+  const content = (
+    <>
+      {icon ? <Ionicons name={icon} size={15} color={fg} /> : null}
+      <Text style={{ fontSize: 13, fontWeight: "700", color: fg }}>{label}</Text>
+    </>
+  );
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+    >
+      {active ? (
+        <View style={[base, { backgroundColor: AMBER }]}>{content}</View>
+      ) : (
+        <GlassView
+          glassEffectStyle="regular"
+          tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
+          style={[
+            base,
+            {
+              overflow: "hidden",
+              borderWidth: 1,
+              borderColor: "rgba(128,128,128,0.3)",
+              backgroundColor: GLASS_OK
+                ? undefined
+                : isDark
+                  ? "rgba(255,255,255,0.08)"
+                  : "rgba(0,0,0,0.06)",
+            },
+          ]}
+        >
+          {content}
+        </GlassView>
+      )}
+    </TouchableOpacity>
+  );
+}
+
+function SkeletonCard({ isDark }: { isDark: boolean }) {
+  const opacity = useSharedValue(0.5);
+
+  useEffect(() => {
+    opacity.set(withRepeat(withTiming(1, { duration: 800 }), -1, true));
+  }, [opacity]);
+
+  const pulse = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  const block = isDark ? "#1a2030" : "#ececf1";
+
+  return (
+    <Animated.View
+      style={[
+        {
+          flex: 1,
+          borderRadius: 20,
+          overflow: "hidden",
+          borderWidth: 1,
+          borderColor: isDark ? "#1e2433" : "#eeeeee",
+          backgroundColor: isDark ? "#131825" : "#ffffff",
+        },
+        pulse,
+      ]}
+    >
+      <View style={{ aspectRatio: 1, backgroundColor: block }} />
+      <View style={{ padding: 12, gap: 8 }}>
+        <View style={{ height: 10, width: "40%", borderRadius: 5, backgroundColor: block }} />
+        <View style={{ height: 12, width: "90%", borderRadius: 6, backgroundColor: block }} />
+        <View style={{ height: 12, width: "60%", borderRadius: 6, backgroundColor: block }} />
+        <View style={{ height: 22, width: "45%", borderRadius: 8, backgroundColor: block, marginTop: 6 }} />
+      </View>
+    </Animated.View>
+  );
+}
+
+function SkeletonGrid({ isDark }: { isDark: boolean }) {
+  return (
+    <View style={{ paddingHorizontal: 16, gap: 12 }}>
+      {[0, 1, 2].map((row) => (
+        <View key={row} style={{ flexDirection: "row", gap: 12 }}>
+          <SkeletonCard isDark={isDark} />
+          <SkeletonCard isDark={isDark} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function StateMessage({
+  icon,
+  title,
+  subtitle,
+  actionLabel,
+  onAction,
+  isDark,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  isDark: boolean;
+}) {
+  const text = isDark ? "#ffffff" : "#111111";
+  const sub = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.45)";
+
+  return (
+    <Animated.View
+      entering={FadeInDown.springify().damping(18)}
+      style={styles.center}
+    >
+      <GlassView
+        glassEffectStyle="regular"
+        tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
+        style={{
+          width: 84,
+          height: 84,
+          borderRadius: 42,
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          borderWidth: 1,
+          borderColor: "rgba(128,128,128,0.3)",
+          backgroundColor: GLASS_OK
+            ? undefined
+            : isDark
+              ? "rgba(255,255,255,0.08)"
+              : "rgba(0,0,0,0.06)",
+        }}
+      >
+        <Ionicons name={icon} size={36} color={AMBER} />
+      </GlassView>
+      <Text
+        style={{
+          fontSize: 18,
+          fontWeight: "800",
+          color: text,
+          marginTop: 18,
+          textAlign: "center",
+          paddingHorizontal: 32,
+        }}
+      >
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text
+          style={{
+            fontSize: 13,
+            color: sub,
+            marginTop: 6,
+            textAlign: "center",
+            paddingHorizontal: 32,
+          }}
+        >
+          {subtitle}
+        </Text>
+      ) : null}
+      {actionLabel && onAction ? (
+        <TouchableOpacity
+          onPress={onAction}
+          accessibilityRole="button"
+          activeOpacity={0.85}
+          style={{
+            marginTop: 18,
+            backgroundColor: AMBER,
+            borderRadius: 24,
+            paddingHorizontal: 22,
+            paddingVertical: 12,
+          }}
+        >
+          <Text style={{ color: "#000", fontWeight: "800", fontSize: 14 }}>
+            {actionLabel}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+    </Animated.View>
+  );
+}
 
 export default function CategoryDetail() {
   useLocale();
@@ -60,12 +316,13 @@ export default function CategoryDetail() {
   const params = useLocalSearchParams();
   const offlineBannerVisible = useOfflineBannerVisible();
   const insets = useSafeAreaInsets();
+  const { convertPrice } = useCurrency();
 
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const snapPoints = useMemo(() => ["55%"], []);
 
-  // ⭐ Search bar is hidden until the header icon is tapped
+  // Search bar is hidden until the header icon is tapped
   const [showSearch, setShowSearch] = useState(false);
   const [query, setQuery] = useState("");
   const [debouncedQuery] = useDebounce(query, 200);
@@ -97,6 +354,7 @@ export default function CategoryDetail() {
     () => data?.pages.flatMap((p) => p.data) ?? [],
     [data],
   );
+  const total = data?.pages[0]?.total ?? products.length;
 
   usePrefetchImages(products.map((p) => p.image_filename));
 
@@ -143,7 +401,7 @@ export default function CategoryDetail() {
     [],
   );
 
-  // ⭐ Filtered products
+  // Filtered products
   const filteredProducts = useMemo(() => {
     let list = [...products];
 
@@ -180,17 +438,57 @@ export default function CategoryDetail() {
     return list;
   }, [products, debouncedQuery, minPrice, maxPrice, inStockOnly, selectedSort]);
 
-  // ⭐ Helper to format price (string or number)
-  const formatPrice = (price: any) => {
-    const numPrice = Number(price);
-    return isNaN(numPrice) ? "$0.00" : `$${numPrice.toFixed(2)}`;
-  };
-
-  // ⭐ Header height with minimal padding
+  // Header height: title row + chips row + optional search row
   const headerTotalHeight =
     insets.top +
     HEADER_ROW_HEIGHT +
-    (showSearch ? 12 + SEARCH_ROW_HEIGHT + 8 : 4); // ⭐ Reduced spacing
+    CHIPS_ROW_HEIGHT +
+    (showSearch ? 12 + SEARCH_ROW_HEIGHT + 8 : 4);
+
+  const countLabel = isLoading ? "Loading…" : `${total} products`;
+
+  const emptyContent = isLoading ? (
+    <SkeletonGrid isDark={isDark} />
+  ) : isError && products.length === 0 ? (
+    <StateMessage
+      icon="cloud-offline-outline"
+      title="Couldn't load products"
+      subtitle="Check your connection and try again."
+      actionLabel="Retry"
+      onAction={() => void refetch()}
+      isDark={isDark}
+    />
+  ) : isSearching && isDebouncing ? (
+    <View style={styles.center}>
+      <ActivityIndicator size="large" color={AMBER} />
+      <Text style={{ color: subText, fontSize: 13, marginTop: 12 }}>
+        Searching...
+      </Text>
+    </View>
+  ) : isSearching ? (
+    <StateMessage
+      icon="search-outline"
+      title={`No results for "${debouncedQuery}"`}
+      subtitle="Try a different keyword."
+      isDark={isDark}
+    />
+  ) : products.length > 0 ? (
+    <StateMessage
+      icon="funnel-outline"
+      title="No matches"
+      subtitle="Try changing your filters."
+      actionLabel="Reset filters"
+      onAction={resetFilters}
+      isDark={isDark}
+    />
+  ) : (
+    <StateMessage
+      icon="cube-outline"
+      title="No products here yet"
+      subtitle="Check back soon."
+      isDark={isDark}
+    />
+  );
 
   return (
     <>
@@ -203,7 +501,7 @@ export default function CategoryDetail() {
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
         <FlatList
-          // ⭐ Force a remount when the layout mode changes
+          // Force a remount when the layout mode changes
           key={isSearching ? "list" : "grid"}
           data={filteredProducts}
           keyExtractor={(item) => `${item.section}-${item.id}`}
@@ -215,7 +513,6 @@ export default function CategoryDetail() {
             flexGrow: filteredProducts.length === 0 ? 1 : undefined,
             paddingBottom: 40,
             gap: isSearching ? 0 : 12,
-            // ⭐ Minimal padding - products start right under the header
             paddingTop: headerTotalHeight,
           }}
           keyboardShouldPersistTaps="handled"
@@ -225,7 +522,6 @@ export default function CategoryDetail() {
           onRefresh={() => {
             void refetch();
           }}
-          // ⭐ Item separator for list mode
           ItemSeparatorComponent={
             isSearching
               ? () => (
@@ -239,7 +535,6 @@ export default function CategoryDetail() {
                 )
               : undefined
           }
-          // ⭐ ListHeaderComponent with results count
           ListHeaderComponent={
             <Animated.View
               key={isSearching ? "results-header" : "idle-header"}
@@ -273,26 +568,42 @@ export default function CategoryDetail() {
               )}
             </Animated.View>
           }
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             if (!isSearching) {
-              // ⭐ 2-COLUMN GRID
+              // 2-COLUMN GRID
               return (
-                <View style={{ flex: 1 }}>
+                <Animated.View
+                  entering={FadeInDown.delay(index < 8 ? index * 60 : 0)
+                    .springify()
+                    .damping(18)}
+                  style={{ flex: 1 }}
+                >
                   <ProductCard
                     product={item}
                     sectionTitle={meta.title}
                     accentColor={meta.accentColor}
                     fluid
                   />
-                </View>
+                </Animated.View>
               );
             }
 
-            // ⭐ SINGLE COLUMN LIST
+            // SINGLE COLUMN LIST (search results)
+            const { whole, dec } = splitPrice(item.price);
+            const rowPrice = convertPrice(parseFloat(`${whole}.${dec}`));
+            const rowImage = resolveImageUrl(item.image_filename);
+
             return (
               <TouchableOpacity
                 onPress={() => {
-                  // Navigate to product detail
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  router.push({
+                    pathname: "/product-detail",
+                    params: {
+                      productId: String(item.id),
+                      section: item.section,
+                    },
+                  });
                 }}
                 activeOpacity={0.7}
                 style={{
@@ -315,9 +626,9 @@ export default function CategoryDetail() {
                     overflow: "hidden",
                   }}
                 >
-                  {item.image_filename ? (
+                  {rowImage ? (
                     <CachedImage
-                      source={{ uri: item.image_filename }}
+                      source={{ uri: rowImage }}
                       style={{ width: "100%", height: "100%" }}
                       contentFit="cover"
                       recyclingKey={String(item.id)}
@@ -351,7 +662,7 @@ export default function CategoryDetail() {
                 <Text
                   style={{ fontSize: 14, fontWeight: "700", color: textColor }}
                 >
-                  {formatPrice(item.price)}
+                  {rowPrice}
                 </Text>
               </TouchableOpacity>
             );
@@ -363,7 +674,7 @@ export default function CategoryDetail() {
           ListFooterComponent={
             isFetchingNextPage ? (
               <ActivityIndicator
-                color={meta.accentColor}
+                color={AMBER}
                 style={{ marginVertical: 16 }}
               />
             ) : isError && products.length > 0 ? (
@@ -380,53 +691,10 @@ export default function CategoryDetail() {
               </TouchableOpacity>
             ) : undefined
           }
-          ListEmptyComponent={
-            isLoading ? (
-              <View style={styles.center}>
-                <ActivityIndicator size="large" color={meta.accentColor} />
-              </View>
-            ) : isError && products.length === 0 ? (
-              <View style={styles.center}>
-                <Text style={{ color: subText, fontSize: 15 }}>
-                  Couldn&apos;t load products.
-                </Text>
-                <TouchableOpacity
-                  onPress={() => void refetch()}
-                  accessibilityRole="button"
-                  style={{ padding: 12, marginTop: 8 }}
-                >
-                  <Text
-                    style={{
-                      color: meta.accentColor,
-                      fontSize: 15,
-                      fontWeight: "600",
-                    }}
-                  >
-                    Retry
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ) : isSearching && isDebouncing ? (
-              <View style={styles.center}>
-                <ActivityIndicator size="large" color={meta.accentColor} />
-                <Text style={{ color: subText, fontSize: 13, marginTop: 12 }}>
-                  Searching...
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.center}>
-                <Text style={{ fontSize: 40 }}>🔍</Text>
-                <Text style={{ color: subText, fontSize: 15, marginTop: 12 }}>
-                  {isSearching
-                    ? `No results for "${debouncedQuery}"`
-                    : "No products in this category."}
-                </Text>
-              </View>
-            )
-          }
+          ListEmptyComponent={emptyContent}
         />
 
-        {/* ⭐ FLOATING BLUR HEADER */}
+        {/* FLOATING HEADER */}
         <BlurView
           intensity={80}
           tint={isDark ? "dark" : "light"}
@@ -454,47 +722,103 @@ export default function CategoryDetail() {
           }}
         >
           <View style={styles.header}>
-            <TouchableOpacity
+            <GlassCircle
+              icon="arrow-back"
               onPress={() => router.back()}
-              style={styles.backButton}
-            >
-              <Ionicons name="arrow-back" size={24} color={textColor} />
-            </TouchableOpacity>
+              isDark={isDark}
+            />
 
-            <View style={{ flex: 1, alignItems: "center" }}>
-              {categoryIcon ? (
-                <CachedImage
-                  source={categoryIcon}
-                  style={{ width: 40, height: 40, borderRadius: 8 }}
-                  contentFit="contain"
-                />
-              ) : (
-                <View
-                  style={[
-                    styles.categoryIcon,
-                    { backgroundColor: meta.accentColor },
-                  ]}
+            <View style={styles.titleWrap}>
+              <View
+                style={[
+                  styles.iconTile,
+                  {
+                    backgroundColor: isDark
+                      ? "rgba(255,255,255,0.06)"
+                      : "#f1f1f6",
+                  },
+                ]}
+              >
+                {categoryIcon ? (
+                  <CachedImage
+                    source={categoryIcon}
+                    style={{ width: 38, height: 38 }}
+                    contentFit="contain"
+                  />
+                ) : (
+                  <Ionicons
+                    name={meta.icon}
+                    size={22}
+                    color={meta.accentColor}
+                  />
+                )}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontSize: 20,
+                    fontWeight: "800",
+                    letterSpacing: -0.3,
+                    color: textColor,
+                  }}
                 >
-                  <Ionicons name={meta.icon} size={20} color="#fff" />
-                </View>
-              )}
+                  {meta.title}
+                </Text>
+                <Text style={{ fontSize: 12, color: subText, marginTop: 1 }}>
+                  {countLabel}
+                </Text>
+              </View>
             </View>
 
-            {/* ⭐ Search icon toggles search */}
-            <TouchableOpacity
+            <GlassCircle
+              icon={showSearch ? "close" : "search"}
               onPress={showSearch ? closeSearch : openSearch}
-              style={styles.searchToggleButton}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Ionicons
-                name={showSearch ? "close" : "search"}
-                size={22}
-                color={textColor}
-              />
-            </TouchableOpacity>
+              isDark={isDark}
+            />
           </View>
 
-          {/* ⭐ SEARCH ROW */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={styles.chipsRow}
+          >
+            <FilterChip
+              icon="options-outline"
+              label="Filters"
+              active={false}
+              onPress={openFilter}
+              isDark={isDark}
+            />
+            <FilterChip
+              label="Featured"
+              active={selectedSort === "default"}
+              onPress={() => setSelectedSort("default")}
+              isDark={isDark}
+            />
+            <FilterChip
+              label="Lowest price"
+              active={selectedSort === "price-low"}
+              onPress={() => setSelectedSort("price-low")}
+              isDark={isDark}
+            />
+            <FilterChip
+              label="Highest price"
+              active={selectedSort === "price-high"}
+              onPress={() => setSelectedSort("price-high")}
+              isDark={isDark}
+            />
+            <FilterChip
+              icon="checkmark-circle-outline"
+              label="In stock"
+              active={inStockOnly}
+              onPress={() => setInStockOnly((prev) => !prev)}
+              isDark={isDark}
+            />
+          </ScrollView>
+
+          {/* SEARCH ROW */}
           {showSearch && (
             <Animated.View
               entering={FadeIn.duration(200)}
@@ -531,11 +855,7 @@ export default function CategoryDetail() {
                   onPress={openFilter}
                   style={{ marginLeft: 8 }}
                 >
-                  <Ionicons
-                    name="options-outline"
-                    size={20}
-                    color={meta.accentColor}
-                  />
+                  <Ionicons name="options-outline" size={20} color={AMBER} />
                 </TouchableOpacity>
               </Animated.View>
 
@@ -545,7 +865,7 @@ export default function CategoryDetail() {
               >
                 <Text
                   style={{
-                    color: meta.accentColor,
+                    color: AMBER,
                     fontSize: 15,
                     fontWeight: "600",
                   }}
@@ -558,7 +878,7 @@ export default function CategoryDetail() {
         </BlurView>
       </SafeAreaView>
 
-      {/* ⭐ FILTER BOTTOM SHEET */}
+      {/* FILTER BOTTOM SHEET */}
       <BottomSheetModal
         ref={bottomSheetRef}
         snapPoints={snapPoints}
@@ -761,26 +1081,29 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
+    gap: 12,
     paddingHorizontal: 16,
     height: HEADER_ROW_HEIGHT,
   },
-  backButton: { padding: 4, marginRight: 8 },
-  searchToggleButton: {
-    width: 40,
-    height: 40,
+  titleWrap: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  iconTile: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
-  categoryIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
+  chipsRow: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
     alignItems: "center",
-    justifyContent: "center",
-    marginRight: 10,
   },
-  headerTitle: { fontSize: 22, fontWeight: "700" },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
