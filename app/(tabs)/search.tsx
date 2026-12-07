@@ -1,4 +1,3 @@
-import type React from "react";
 import { CachedImage } from "@/components/CachedImage";
 import { ProductCard } from "@/components/ProductCard";
 import { useWishlist } from "@/context/WishlistContext";
@@ -19,6 +18,7 @@ import {
 import { FlashList } from "@shopify/flash-list";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import type React from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -573,7 +573,7 @@ export default function SearchScreen() {
 
             const name = item.title;
             const imageUrl = item.image;
-            const wishlisted = isWishlisted(String(item.id));
+            const wishlisted = isWishlisted(String(item.id), item.tableKey);
             return (
               <TouchableOpacity
                 onPress={() => openProduct(item)}
@@ -603,7 +603,7 @@ export default function SearchScreen() {
                       source={{ uri: imageUrl }}
                       style={{ width: "100%", height: "100%" }}
                       contentFit="cover"
-                      recyclingKey={String(item.id)}
+                      recyclingKey={`${item.tableKey}-${item.id}`}
                     />
                   ) : (
                     <Ionicons name="cube-outline" size={20} color={t.accent} />
