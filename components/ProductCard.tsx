@@ -59,7 +59,7 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
   const imageUrl = resolveImageUrl(product.image_filename);
   const categoryLabel = sectionTitle ?? product.category ?? '';
 
-  const isProductWishlisted = isWishlisted(id);
+  const isProductWishlisted = isWishlisted(id, product.section);
   // Price is in USD from the database
   const priceInUSD = parseFloat(`${whole}.${dec}`);
 
@@ -104,6 +104,7 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
       sectionId: product.section,
       sectionTitle: categoryLabel || product.section,
       accentColor,
+      image: imageUrl || undefined,
     });
   };
 

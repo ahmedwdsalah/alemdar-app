@@ -151,7 +151,7 @@ export default function ProductDetail() {
   const category = product?.category ?? "";
   const { whole, dec } = splitPrice(priceRaw);
   const priceInUSD = parseFloat(`${whole}.${dec}`);
-  const wished = isWishlisted(productId);
+   const wished = isWishlisted(productId, section);
 
   const [, setAdded] = useState(false);
   const [scaleAnim] = useState(() => new Animated.Value(1));
@@ -227,6 +227,7 @@ export default function ProductDetail() {
       sectionId: section,
       sectionTitle: meta.title,
       accentColor: meta.accentColor,
+            image: image || undefined,
     });
   };
 
