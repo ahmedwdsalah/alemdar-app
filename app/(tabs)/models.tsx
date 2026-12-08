@@ -1,4 +1,4 @@
-import type React from "react";
+import { useCurrency } from "@/context/CurrencyContext";
 import { SHOWCASE_MODELS, type ModelCategory } from "@/lib/mock-models";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -8,7 +8,9 @@ import {
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { BlurView } from "expo-blur";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { router } from "expo-router";
+import type React from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -34,6 +36,7 @@ import { useDebounce } from "use-debounce";
 
 const HEADER_HEIGHT = 64;
 const SEARCH_ROW_HEIGHT = 48;
+const GLASS_OK = isLiquidGlassAvailable();
 
 const CATEGORY_FILTERS: { key: ModelCategory; label: string }[] = [
   { key: "enclosure", label: "Enclosures" },
@@ -51,6 +54,7 @@ export default function ModelsScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const insets = useSafeAreaInsets();
+  const { convertPrice } = useCurrency();
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const snapPoints = useMemo(() => ["55%"], []);
@@ -246,7 +250,7 @@ export default function ModelsScreen() {
                   />
                   <View style={styles.cardPriceTag}>
                     <Text style={styles.cardPriceText}>
-                      ${item.price.toFixed(2)}
+                      {convertPrice(item.price)}
                     </Text>
                   </View>
                 </View>
@@ -320,7 +324,7 @@ export default function ModelsScreen() {
                 </Text>
               </View>
               <Text style={{ fontSize: 14, fontWeight: "700", color: t.text }}>
-                ${item.price.toFixed(2)}
+                {convertPrice(item.price)}
               </Text>
             </TouchableOpacity>
           );
@@ -336,19 +340,42 @@ export default function ModelsScreen() {
         ]}
       >
         <View style={styles.headerRow}>
-          <Text style={[styles.title, { color: t.text }]}>3D Models</Text>
+          <Text style={[styles.title, { color: t.text }]}>
+            3D <Text style={{ color: t.accent }}>Models</Text>
+          </Text>
 
           <View style={styles.headerActions}>
             <TouchableOpacity
               onPress={showSearch ? closeSearch : openSearch}
-              style={styles.iconButton}
+              activeOpacity={0.8}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Ionicons
-                name={showSearch ? "close" : "search"}
-                size={20}
-                color={t.text}
-              />
+              <GlassView
+                glassEffectStyle="regular"
+                isInteractive
+                tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  overflow: "hidden",
+                  borderWidth: 1,
+                  borderColor: "rgba(128,128,128,0.3)",
+                  backgroundColor: GLASS_OK
+                    ? undefined
+                    : isDark
+                      ? "rgba(255,255,255,0.08)"
+                      : "rgba(0,0,0,0.06)",
+                }}
+              >
+                <Ionicons
+                  name={showSearch ? "close" : "search"}
+                  size={20}
+                  color={t.text}
+                />
+              </GlassView>
             </TouchableOpacity>
 
             <Pressable
@@ -599,7 +626,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
 
-  card: { flex: 1, borderRadius: 20, overflow: "hidden" },
+  card: {
+    flex: 1,
+    borderRadius: 24,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(128,128,128,0.2)",
+  },
   cardImageWrap: { padding: 8 },
   cardImage: {
     width: "100%",

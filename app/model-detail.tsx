@@ -1,18 +1,19 @@
 import FilamentModelViewer from "@/components/models/FilamentModelViewer";
 import OrderPrintSheet from "@/components/models/OrderPrintSheet";
 import { useColorScheme } from "@/components/useColorScheme";
+import { useCurrency } from "@/context/CurrencyContext";
 import { SHOWCASE_MODELS } from "@/lib/mock-models";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
 export default function ModelDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const [orderOpen, setOrderOpen] = useState(false);
   const isDark = useColorScheme() === "dark";
+  const { convertPrice } = useCurrency();
 
   const background = isDark ? "#0d0d0d" : "#ffffff";
   const sheetBg = isDark ? "#151515" : "#F4F4F5";
@@ -36,22 +37,36 @@ export default function ModelDetailScreen() {
       <FilamentModelViewer glbUrl={model.glbUrl} />
 
       <Pressable
-        style={[styles.backBtn, { top: insets.top + 12, backgroundColor: backBtnBg }]}
+        style={[
+          styles.backBtn,
+          { top: insets.top + 12, backgroundColor: backBtnBg },
+        ]}
         onPress={() => router.back()}
       >
         <Ionicons name="chevron-back" size={22} color={backBtnIcon} />
       </Pressable>
 
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 20, backgroundColor: sheetBg }]}>
+      <View
+        style={[
+          styles.sheet,
+          { paddingBottom: insets.bottom + 20, backgroundColor: sheetBg },
+        ]}
+      >
         <Text style={[styles.name, { color: textColor }]}>{model.name}</Text>
-        <Text style={[styles.description, { color: subText }]}>{model.description}</Text>
+        <Text style={[styles.description, { color: subText }]}>
+          {model.description}
+        </Text>
         <View style={styles.metaRow}>
-          <Text style={[styles.metaText, { color: subText }]}>{model.material}</Text>
+          <Text style={[styles.metaText, { color: subText }]}>
+            {model.material}
+          </Text>
           <Text style={[styles.metaDot, { color: subText }]}>·</Text>
-          <Text style={[styles.metaText, { color: subText }]}>~{model.printTimeHours}h print</Text>
+          <Text style={[styles.metaText, { color: subText }]}>
+            ~{model.printTimeHours}h print
+          </Text>
         </View>
         <View style={styles.footerRow}>
-          <Text style={styles.price}>${model.price.toFixed(2)}</Text>
+          <Text style={styles.price}>{convertPrice(model.price)}</Text>
           <Pressable style={styles.orderBtn} onPress={() => setOrderOpen(true)}>
             <Text style={styles.orderBtnText}>Order this print</Text>
           </Pressable>
@@ -100,6 +115,11 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   price: { color: "#FF6B00", fontSize: 22, fontWeight: "800" },
-  orderBtn: { backgroundColor: "#FF6B00", borderRadius: 14, paddingVertical: 14, paddingHorizontal: 28 },
+  orderBtn: {
+    backgroundColor: "#FF6B00",
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+  },
   orderBtnText: { color: "#fff", fontSize: 14, fontWeight: "700" },
 });
