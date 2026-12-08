@@ -1,5 +1,6 @@
 import { CachedImage } from "@/components/CachedImage";
 import { ProductCard } from "@/components/ProductCard";
+import { SectionTitle } from "@/components/SectionTitle";
 import { useWishlist } from "@/context/WishlistContext";
 import { useIsOnline } from "@/hooks/useIsOnline";
 import { useOfflineBannerVisible } from "@/hooks/useOfflineBanner";
@@ -16,6 +17,7 @@ import {
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { FlashList } from "@shopify/flash-list";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type React from "react";
@@ -44,7 +46,7 @@ import { useDebounce } from "use-debounce";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PRODUCTS_PAGE_SIZE = 20;
-
+const GLASS_OK = isLiquidGlassAvailable();
 type ApiProduct = UniversalSearchItem;
 
 type AvailabilityFilter = "all" | "instock" | "outofstock";
@@ -119,7 +121,7 @@ export default function SearchScreen() {
     text: isDark ? "#FFFFFF" : "#111111",
     subtext: "#888888",
     inputBg: isDark ? "#1A1A1A" : "#FFFFFF",
-    chipBg: isDark ? "#252525" : "#EFEFEF",
+    chipBg: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
     chipText: isDark ? "#CCCCCC" : "#444444",
     accent: "#FF6B00",
     sheet: isDark ? "#161616" : "#FFFFFF",
@@ -277,37 +279,65 @@ export default function SearchScreen() {
       >
         <Animated.View
           layout={LinearTransition.duration(250)}
-          style={{
-            flex: 1,
-            flexDirection: "row",
-            alignItems: "center",
-            backgroundColor: t.inputBg,
-            borderRadius: 14,
-            paddingHorizontal: 14,
-            height: 48,
-            borderWidth: 1,
-            borderColor: t.border,
-          }}
+          style={{ flex: 1 }}
         >
-          <Ionicons
-            name="search"
-            size={18}
-            color={t.subtext}
-            style={{ marginRight: 10 }}
-          />
-          <TextInput
-            ref={inputRef}
-            style={{ flex: 1, fontSize: 15, color: t.text }}
-            placeholder={i18nT("search.placeholder")}
-            placeholderTextColor={t.subtext}
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={() => saveSearch(query)}
-            returnKeyType="search"
-          />
-          <TouchableOpacity onPress={openFilter} style={{ marginLeft: 8 }}>
-            <Ionicons name="options-outline" size={20} color={t.accent} />
-          </TouchableOpacity>
+          <GlassView
+            glassEffectStyle="regular"
+            tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              borderRadius: 26,
+              height: 52,
+              paddingLeft: 6,
+              paddingRight: 8,
+              overflow: "hidden",
+              borderWidth: 1,
+              borderColor: "rgba(255,107,0,0.4)",
+              backgroundColor: GLASS_OK ? undefined : t.inputBg,
+            }}
+          >
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: t.accent,
+                alignItems: "center",
+                justifyContent: "center",
+                marginRight: 10,
+              }}
+            >
+              <Ionicons name="search" size={18} color="#ffffff" />
+            </View>
+            <TextInput
+              ref={inputRef}
+              style={{ flex: 1, fontSize: 15, color: t.text }}
+              placeholder={i18nT("search.placeholder")}
+              placeholderTextColor={t.subtext}
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={() => saveSearch(query)}
+              returnKeyType="search"
+            />
+            <TouchableOpacity
+              onPress={openFilter}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: "rgba(255,107,0,0.14)",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="options-outline" size={20} color={t.accent} />
+              </View>
+            </TouchableOpacity>
+          </GlassView>
         </Animated.View>
 
         {isSearching && (
@@ -400,17 +430,9 @@ export default function SearchScreen() {
                         marginBottom: 12,
                       }}
                     >
-                      <Text
-                        style={{
-                          fontSize: 13,
-                          fontWeight: "700",
-                          color: t.subtext,
-                          letterSpacing: 0.8,
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        {i18nT("search.recentSearches")}
-                      </Text>
+                      <View style={{ flex: 1 }}>
+                        <SectionTitle title={i18nT("search.recentSearches")} />
+                      </View>
                       {recentSearches.length > 0 && (
                         <TouchableOpacity onPress={() => setRecentSearches([])}>
                           <Text
@@ -467,18 +489,9 @@ export default function SearchScreen() {
 
                   {/* Popular Searches */}
                   <View style={{ paddingHorizontal: 16, marginTop: 28 }}>
-                    <Text
-                      style={{
-                        fontSize: 13,
-                        fontWeight: "700",
-                        color: t.subtext,
-                        letterSpacing: 0.8,
-                        textTransform: "uppercase",
-                        marginBottom: 12,
-                      }}
-                    >
-                      {i18nT("search.popularSearches")}
-                    </Text>
+                    <View style={{ marginBottom: 12 }}>
+                      <SectionTitle title={i18nT("search.popularSearches")} />
+                    </View>
                     <View
                       style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
                     >
@@ -514,17 +527,7 @@ export default function SearchScreen() {
                       marginBottom: 4,
                     }}
                   >
-                    <Text
-                      style={{
-                        fontSize: 13,
-                        fontWeight: "700",
-                        color: t.subtext,
-                        letterSpacing: 0.8,
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      Popular Products
-                    </Text>
+                    <SectionTitle title="Popular Products" />
                   </View>
                   {popularLoading && (
                     <View style={{ paddingVertical: 20 }}>
@@ -641,6 +644,7 @@ export default function SearchScreen() {
                       sectionId: item.tableKey,
                       sectionTitle: item.section,
                       accentColor: "#f5a623",
+                      image: imageUrl || undefined,
                     });
                   }}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
