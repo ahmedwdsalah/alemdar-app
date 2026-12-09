@@ -12,8 +12,8 @@ import {
   TouchableOpacity,
   View,
   useColorScheme,
+  useWindowDimensions,
 } from "react-native";
-import Animated, { SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const AMBER = "#FF6B00";
@@ -31,6 +31,8 @@ export default function CurrencySwitcher() {
   } = useCurrency();
   const isDark = useColorScheme() === "dark";
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const compact = width < 390;
 
   const textColor = isDark ? "#FFFFFF" : "#111111";
   const subTextColor = isDark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)";
@@ -56,9 +58,10 @@ export default function CurrencySwitcher() {
         <GlassView
           glassEffectStyle="regular"
           isInteractive
-           tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
+          tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
           style={[
             styles.pill,
+            compact && styles.pillCompact,
             {
               backgroundColor: GLASS_OK
                 ? undefined
@@ -78,7 +81,7 @@ export default function CurrencySwitcher() {
       <Modal
         visible={visible}
         transparent
-        animationType="fade"
+        animationType="none"
         onRequestClose={() => setVisible(false)}
       >
         <View style={styles.root}>
@@ -99,8 +102,7 @@ export default function CurrencySwitcher() {
             />
           </Pressable>
 
-          <Animated.View
-            entering={SlideInDown.springify().damping(22)}
+          <View
             style={{
               paddingHorizontal: 12,
               paddingBottom: Math.max(insets.bottom, 12),
@@ -210,7 +212,7 @@ export default function CurrencySwitcher() {
                 </Text>
               </TouchableOpacity>
             </GlassView>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
     </>
@@ -230,6 +232,12 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(128,128,128,0.3)",
+  },
+  pillCompact: {
+    height: 34,
+    minWidth: 46,
+    borderRadius: 17,
+    paddingHorizontal: 10,
   },
   pillSymbol: {
     fontSize: 16,

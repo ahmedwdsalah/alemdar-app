@@ -22,7 +22,8 @@ import {
   View as RNView,
   ScrollView,
   TouchableOpacity,
-  useColorScheme
+  useColorScheme,
+  useWindowDimensions
 } from "react-native";
 import Animated, {
   FadeInDown,
@@ -221,20 +222,23 @@ function GlassIconButton({
   isDark: boolean;
   badge?: number;
 }) {
+  const { width } = useWindowDimensions();
+  const size = width < 390 ? 34 : 38;
+
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
       <GlassView
         glassEffectStyle="regular"
         isInteractive
-                tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
+        tintColor={isDark ? undefined : "rgba(0,0,0,0.05)"}
         style={{
-          width: 38,
-          height: 38,
-          borderRadius: 19,
+          width: size,
+          height: size,
+          borderRadius: size / 2,
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
-           borderWidth: 1,
+          borderWidth: 1,
           borderColor: "rgba(128,128,128,0.3)",
           backgroundColor: GLASS_OK
             ? undefined
@@ -245,7 +249,7 @@ function GlassIconButton({
       >
         <Ionicons
           name={icon}
-          size={20}
+          size={size < 38 ? 18 : 20}
           color={isDark ? "#ffffff" : "#111111"}
         />
       </GlassView>
@@ -392,7 +396,7 @@ export default function HomeScreen() {
                 <HomeHeaderBrand />
 
         {/* ⭐ Right side icons - Language replaced with Currency Switcher */}
-        <RNView style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <RNView style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 }}>
           {/* Currency Switcher (replaces Language) */}
           <CurrencySwitcher />
 

@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { memo, useState } from 'react';
 import { Pressable, View as RNView, TouchableOpacity, useColorScheme } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+
 import CustomShareMenu from './CustomShareMenu';
 import ProductContextMenu from './ProductContextMenu';
 
@@ -43,8 +43,6 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
   const [shareMenuVisible, setShareMenuVisible] = useState(false);
   const [cardPosition, setCardPosition] = useState({ x: 0, y: 0, width: 0, height: 0 });
 
-  const scale = useSharedValue(1);
-    const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   const CARD_BG = isDark ? '#131825' : '#ffffff';
   const TEXT = isDark ? '#ffffff' : '#111111';
@@ -130,18 +128,12 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
         onPress={goToDetail}
         onLongPress={handleLongPress}
         delayLongPress={400}
-        onPressIn={() => {
-                    scale.set(withSpring(0.97, { damping: 18, stiffness: 300 }));
-        }}
-        onPressOut={() => {
-                    scale.set(withSpring(1, { damping: 18, stiffness: 300 }));
-        }}
         style={{
           width: fluid ? '100%' : width,
           marginRight: fluid ? 0 : 12,
         }}
       >
-        <Animated.View
+        <RNView
           style={[
             {
               backgroundColor: CARD_BG,
@@ -154,7 +146,7 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
               shadowRadius: 12,
               elevation: 3,
             },
-            pressStyle,
+        
           ]}
         >
           <RNView style={{ borderRadius: 19, overflow: 'hidden' }}>
@@ -246,7 +238,7 @@ function ProductCardBase({ product, sectionTitle, accentColor = AMBER, width = 1
                  </Text>
             </RNView>
           </RNView>
-        </Animated.View>
+        </RNView>
       </Pressable>
 
       <ProductContextMenu
