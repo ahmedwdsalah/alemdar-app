@@ -1,14 +1,12 @@
 import { Text } from "@/components/Themed";
 import { LinearGradient } from "expo-linear-gradient";
 import { View, useColorScheme } from "react-native";
-import Animated, { FadeInLeft } from "react-native-reanimated";
 
 export function SectionTitle({ title }: { title: string }) {
   const isDark = useColorScheme() === "dark";
 
   return (
-    <Animated.View
-      entering={FadeInLeft.springify().damping(18)}
+    <View
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -23,7 +21,9 @@ export function SectionTitle({ title }: { title: string }) {
         style={{ width: 5, height: 26, borderRadius: 3 }}
       />
       <Text
+        numberOfLines={1}
         style={{
+          flexShrink: 1,
           fontSize: 22,
           fontWeight: "800",
           letterSpacing: -0.4,
@@ -40,6 +40,6 @@ export function SectionTitle({ title }: { title: string }) {
           style={{ flex: 1 }}
         />
       </View>
-    </Animated.View>
+    </View>
   );
 }

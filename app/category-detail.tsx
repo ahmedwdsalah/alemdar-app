@@ -568,23 +568,18 @@ export default function CategoryDetail() {
               )}
             </Animated.View>
           }
-          renderItem={({ item, index }) => {
+           renderItem={({ item }) => {
             if (!isSearching) {
               // 2-COLUMN GRID
               return (
-                <Animated.View
-                  entering={FadeInDown.delay(index < 8 ? index * 60 : 0)
-                    .springify()
-                    .damping(18)}
-                  style={{ flex: 1 }}
-                >
+                  <View style={{ flex: 1 }}>
                   <ProductCard
                     product={item}
                     sectionTitle={meta.title}
                     accentColor={meta.accentColor}
                     fluid
                   />
-                </Animated.View>
+                </View>
               );
             }
 

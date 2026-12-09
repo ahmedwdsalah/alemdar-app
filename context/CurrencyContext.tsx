@@ -36,6 +36,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [isUsingFallback, setIsUsingFallback] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
 
   const refreshRates = async () => {
     try {
@@ -104,28 +105,27 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       } catch (error) {
         console.error('Error loading currency:', error);
       }
-
+      setHydrated(true);
       // ⭐ Try to refresh rates, but don't block UI if it fails
       await refreshRates();
       setIsLoading(false);
     };
 
     loadRatesAndCurrency();
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
+ 
 
   useEffect(() => {
-    const rate = rates[currency.code] || 1;
-    setCurrency(prev => ({ ...prev, rate }));
-  }, [rates, currency.code]);
-
-  useEffect(() => {
+    if (!hydrated) return;
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(currency));
-  }, [currency]);
+  }, [currency, hydrated]);
 
   const convertPrice = useCallback((priceInUSD: number): string => {
-    const converted = priceInUSD * currency.rate;
-    return `${currency.symbol} ${converted.toFixed(2)}`;
-  }, [currency]);
+  const rate = rates[currency.code] || 1;
+  const converted = priceInUSD * rate;
+  return `${currency.symbol} ${converted.toFixed(2)}`;
+}, [currency.code, currency.symbol, rates]);
 
   const getSymbol = useCallback(() => currency.symbol, [currency]);
 
